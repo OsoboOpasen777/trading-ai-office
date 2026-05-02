@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Trading Office</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap');
+
+  :root {
+    --bg: #1a1a2e;
+    --floor: #2d2d44;
+    --floor2: #252538;
+    --wall: #16213e;
+    --wall-top: #0f3460;
+    --desk: #5c4a2a;
+    --desk-top: #7a6235;
+    --monitor: #1a1a2e;
+    --screen-glow: #00ff88;
+    --accent: #e94560;
+    --gold: #ffd700;
+    --panel-bg: rgba(10,10,30,0.95);
+    --border: #0f3460;
+    --text: #c8d8e8;
+    --green: #00ff88;
+    --red: #ff4466;
+    --yellow: #ffd700;
+    --purple: #9b59b6;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Press Start 2P', monospace;
+    color: var(--text);
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--wall);
+    border-bottom: 3px solid var(--wall-top);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+  }
+  .header-title {
+    font-size: 10px;
+    color: var(--gold);
+    text-shadow: 2px 2px 0 #8B6914;
+    letter-spacing: 1px;
+  }
+  .header-stats {
+    display: flex;
+    gap: 20px;
+    font-size: 7px;
+  }
+  .stat-pill {
+    background: var(--panel-bg);
+    border: 2px solid var(--border);
+    padding: 4px 8px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .stat-pill .val { color: var(--green); }
+  .stat-pill .val.red { color: var(--red); }
+
+  /* MAIN LAYOUT */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* OFFICE */
+  .office-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 47px,
+        rgba(255,255,255,0.015) 47px,
+        rgba(255,255,255,0.015) 48px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 47px,
+        rgba(255,255,255,0.015) 47px,
+        rgba(255,255,255,0.015) 48px
+      ),
+      var(--floor);
+  }
+
+  /* Wall at top */
+  .wall-section {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 80px;
+    background: linear-gradient(180deg, #0f2040 0%, #16305a 100%);
+    border-bottom: 4px solid #1a4a80;
+    z-index: 1;
+  }
+  .wall-decor {
+    position: absolute;
+    top: 12px;
+    display: flex;
+    gap: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .wall-window {
+    width: 60px; height: 50px;
+    background: linear-gradient(135deg, #1a3a6e 0%, #0d2444 50%, #1a3a6e 100%);
+    border: 3px solid #2a5a9e;
+    position: relative;
+    image-rendering: pixelated;
+  }
+  .wall-window::before {
+    content:'';
+    position: absolute;
+    top: 6px; left: 6px; right: 6px; bottom: 6px;
+    background: linear-gradient(135deg, rgba(100,180,255,0.15), transparent);
+    border: 1px solid rgba(100,180,255,0.2);
+  }
+  .wall-window::after {
+    content:'';
+    position: absolute;
+    top: 50%; left: 0; right: 0;
+    height: 2px; background: #2a5a9e;
+  }
+
+  /* Office label */
+  .office-label {
+    position: absolute;
+    top: 88px;
+    left: 20px;
+    font-size: 7px;
+    color: var(--gold);
+    background: rgba(0,0,0,0.7);
+    padding: 3px 6px;
+    border: 1px solid var(--gold);
+    z-index: 5;
+  }
+
+  /* DESKS GRID */
+  .office-floor {
+    position: absolute;
+    top: 90px; left: 0; right: 0; bottom: 0;
+    padding: 10px 20px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 10px;
+    z-index: 2;
+  }
+
+  .desk-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    position: relative;
+    cursor: pointer;
+  }
+
+  /* PIXEL DESK */
+  .pixel-desk {
+    position: relative;
+    width: 100%;
+    max-width: 120px;
+  }
+
+  .desk-surface {
+    width: 100%;
+    height: 18px;
+    background: var(--desk-top);
+    border: 2px solid #4a3520;
+    position: relative;
+    image-rendering: pixelated;
+    box-shadow: 0 3px 0 var(--desk), 0 4px 0 #3a2810;
+  }
+
+  .desk-legs {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 6px;
+  }
+  .desk-leg {
+    width: 6px; height: 12px;
+    background: var(--desk);
+    border-left: 2px solid #3a2810;
+  }
+
+  /* MONITOR on desk */
+  .monitor {
+    position: absolute;
+    top: -42px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 44px;
+  }
+  .monitor-screen {
+    width: 44px; height: 30px;
+    background: #0a0a1a;
+    border: 3px solid #333;
+    border-bottom: none;
+    position: relative;
+    overflow: hidden;
+  }
+  .monitor-screen.active {
+    border-color: var(--screen-glow);
+    box-shadow: 0 0 8px rgba(0,255,136,0.4), inset 0 0 8px rgba(0,255,136,0.1);
+  }
+  .monitor-screen.busy {
+    border-color: var(--yellow);
+    box-shadow: 0 0 8px rgba(255,215,0,0.4);
+  }
+  .monitor-screen.idle {
+    border-color: #444;
+  }
+  .screen-content {
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+  }
+  .screen-line {
+    width: 80%; height: 2px;
+    border-radius: 1px;
+    animation: screenBlink 2s infinite;
+  }
+  .screen-line.green { background: var(--green); }
+  .screen-line.yellow { background: var(--yellow); }
+  .screen-line.red { background: var(--red); }
+  .screen-line.dim { background: #333; animation: none; }
+  @keyframes screenBlink {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  .monitor-stand {
+    width: 12px; height: 5px;
+    background: #444;
+    margin: 0 auto;
+    border: 1px solid #333;
+  }
+  .monitor-base {
+    width: 24px; height: 4px;
+    background: #333;
+    margin: 0 auto;
+    border: 2px solid #222;
+  }
+
+  /* AGENT CHARACTER */
+  .agent-char {
+    position: absolute;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 24px;
+    text-align: center;
+    z-index: 3;
+  }
+  .agent-body {
+    width: 24px;
+    image-rendering: pixelated;
+  }
+
+  /* Pixel person SVG-like via CSS */
+  .pixel-person {
+    position: relative;
+    width: 24px;
+    height: 32px;
+  }
+  .p-head {
+    width: 14px; height: 14px;
+    border-radius: 2px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .p-body {
+    width: 18px; height: 10px;
+    margin: 1px auto 0;
+    border-radius: 1px;
+  }
+  .p-legs {
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    margin-top: 1px;
+  }
+  .p-leg {
+    width: 6px; height: 8px;
+    border-radius: 1px;
+  }
+
+  /* Agent name tag */
+  .agent-name-tag {
+    position: absolute;
+    bottom: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 5px;
+    background: rgba(0,0,0,0.85);
+    color: var(--green);
+    padding: 1px 3px;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+    z-index: 10;
+  }
+  .agent-name-tag.boss { color: var(--gold); }
+  .agent-name-tag.busy { color: var(--yellow); }
+  .agent-name-tag.idle { color: #666; }
+
+  /* Status bubble */
+  .status-bubble {
+    position: absolute;
+    top: -52px;
+    left: 60%;
+    background: rgba(0,0,0,0.9);
+    border: 1px solid var(--green);
+    padding: 2px 4px;
+    font-size: 5px;
+    white-space: nowrap;
+    color: var(--green);
+    z-index: 20;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .desk-cell:hover .status-bubble { opacity: 1; }
+  .status-bubble.yellow { color: var(--yellow); border-color: var(--yellow); }
+  .status-bubble.red { color: var(--red); border-color: var(--red); }
+
+  /* EMPTY DESK */
+  .desk-cell.empty .monitor-screen {
+    border-color: #222;
+  }
+  .desk-cell.empty .agent-name-tag {
+    color: #444;
+    border-color: #444;
+  }
+  .hire-btn {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 5px;
+    background: rgba(0,100,0,0.5);
+    color: #0f0;
+    border: 1px solid #0f0;
+    padding: 2px 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: 'Press Start 2P', monospace;
+    transition: all 0.2s;
+  }
+  .hire-btn:hover {
+    background: rgba(0,180,0,0.6);
+  }
+
+  /* RIGHT PANEL */
+  .right-panel {
+    width: 240px;
+    background: var(--panel-bg);
+    border-left: 3px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .panel-section {
+    border-bottom: 2px solid var(--border);
+    padding: 10px;
+  }
+  .panel-title {
+    font-size: 7px;
+    color: var(--gold);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .panel-title::before {
+    content: '▶';
+    color: var(--accent);
+    font-size: 6px;
+  }
+
+  /* Agent list */
+  .agent-list-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 4px;
+    margin-bottom: 3px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.05);
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .agent-list-item:hover { background: rgba(255,255,255,0.07); border-color: var(--border); }
+  .agent-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    animation: dotPulse 2s infinite;
+  }
+  .agent-dot.green { background: var(--green); box-shadow: 0 0 4px var(--green); }
+  .agent-dot.yellow { background: var(--yellow); box-shadow: 0 0 4px var(--yellow); }
+  .agent-dot.gray { background: #444; animation: none; }
+  @keyframes dotPulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.85); }
+  }
+  .agent-info { flex: 1; min-width: 0; }
+  .agent-info-name { font-size: 6px; color: var(--text); margin-bottom: 2px; }
+  .agent-info-role { font-size: 5px; color: #666; }
+  .agent-info-status { font-size: 5px; margin-top: 1px; }
+  .agent-info-status.green { color: var(--green); }
+  .agent-info-status.yellow { color: var(--yellow); }
+  .agent-info-status.gray { color: #555; }
+
+  /* Activity log */
+  .log-wrap {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+  }
+  .log-wrap::-webkit-scrollbar { width: 4px; }
+  .log-wrap::-webkit-scrollbar-track { background: #111; }
+  .log-wrap::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .log-entry {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 5px;
+    line-height: 1.6;
+    opacity: 0;
+    animation: fadeIn 0.4s forwards;
+  }
+  @keyframes fadeIn { to { opacity: 1; } }
+  .log-time { color: #444; flex-shrink: 0; }
+  .log-agent { flex-shrink: 0; }
+  .log-agent.gold { color: var(--gold); }
+  .log-agent.green { color: var(--green); }
+  .log-agent.yellow { color: var(--yellow); }
+  .log-agent.purple { color: var(--purple); }
+  .log-msg { color: #888; }
+
+  /* Stats grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 10px;
+  }
+  .stat-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    padding: 6px;
+    text-align: center;
+  }
+  .stat-box-val {
+    font-size: 10px;
+    color: var(--green);
+    display: block;
+    margin-bottom: 3px;
+  }
+  .stat-box-val.yellow { color: var(--yellow); }
+  .stat-box-val.red { color: var(--red); }
+  .stat-box-label { font-size: 5px; color: #555; }
+
+  /* TASK INPUT */
+  .task-area {
+    padding: 10px;
+    border-top: 2px solid var(--border);
+    flex-shrink: 0;
+  }
+  .task-label { font-size: 6px; color: var(--gold); margin-bottom: 6px; }
+  .task-input-row { display: flex; gap: 4px; }
+  .task-input {
+    flex: 1;
+    background: rgba(255,255,255,0.05);
+    border: 2px solid var(--border);
+    color: var(--text);
+    font-family: 'VT323', monospace;
+    font-size: 14px;
+    padding: 4px 6px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .task-input:focus { border-color: var(--green); }
+  .task-btn {
+    background: var(--green);
+    color: #000;
+    border: none;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 5px;
+    padding: 4px 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .task-btn:hover { background: #00cc70; }
+
+  /* Floating notification */
+  .notif {
+    position: fixed;
+    top: 60px;
+    right: 260px;
+    background: var(--panel-bg);
+    border: 2px solid var(--green);
+    padding: 8px 12px;
+    font-size: 6px;
+    color: var(--green);
+    z-index: 100;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: all 0.3s;
+    pointer-events: none;
+    max-width: 200px;
+    line-height: 1.8;
+  }
+  .notif.show { opacity: 1; transform: translateY(0); }
+
+  /* Selected agent overlay */
+  .agent-selected-overlay {
+    position: fixed;
+    bottom: 80px;
+    left: 20px;
+    background: var(--panel-bg);
+    border: 2px solid var(--gold);
+    padding: 10px;
+    font-size: 6px;
+    z-index: 50;
+    min-width: 180px;
+    display: none;
+  }
+  .agent-selected-overlay.show { display: block; }
+  .overlay-title { color: var(--gold); margin-bottom: 6px; }
+  .overlay-row { display: flex; justify-content: space-between; margin-bottom: 4px; color: #888; }
+  .overlay-row span { color: var(--text); }
+  .overlay-close {
+    position: absolute;
+    top: 4px; right: 6px;
+    cursor: pointer;
+    color: var(--accent);
+    font-size: 8px;
+  }
+
+  /* Ticker */
+  .ticker {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 22px;
+    background: rgba(0,0,0,0.8);
+    border-top: 2px solid var(--border);
+    overflow: hidden;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+  }
+  .ticker-inner {
+    display: flex;
+    gap: 40px;
+    animation: tickerScroll 30s linear infinite;
+    white-space: nowrap;
+    font-size: 6px;
+    font-family: 'VT323', monospace;
+    font-size: 13px;
+  }
+  @keyframes tickerScroll {
+    from { transform: translateX(100vw); }
+    to { transform: translateX(-200%); }
+  }
+  .tick-up { color: var(--green); }
+  .tick-down { color: var(--red); }
+  .tick-neutral { color: var(--yellow); }
+  .tick-sep { color: #333; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-title">⚡ TRADING AI OFFICE</div>
+  <div class="header-stats">
+    <div class="stat-pill">АГЕНТОВ <span class="val" id="totalAgents">5</span></div>
+    <div class="stat-pill">АКТИВНЫХ <span class="val" id="activeAgents">3</span></div>
+    <div class="stat-pill">ЗАДАЧ/ДЕНЬ <span class="val" id="tasksToday">12</span></div>
+    <div class="stat-pill">P&L <span class="val" id="pnl">+2.4%</span></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- OFFICE -->
+  <div class="office-wrap" id="officeWrap">
+    <div class="wall-section">
+      <div class="wall-decor">
+        <div class="wall-window"></div>
+        <div class="wall-window"></div>
+        <div class="wall-window"></div>
+        <div class="wall-window"></div>
+      </div>
+    </div>
+    <div class="office-label">📍 CRYPTO TRADING TEAM</div>
+
+    <div class="office-floor" id="officeFloor">
+      <!-- Desks injected by JS -->
+    </div>
+
+    <div class="ticker">
+      <div class="ticker-inner" id="tickerInner"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="panel-section">
+      <div class="panel-title">КОМАНДА</div>
+      <div id="agentList"></div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <span class="stat-box-val" id="s1">47</span>
+        <div class="stat-box-label">СИГНАЛОВ</div>
+      </div>
+      <div class="stat-box">
+        <span class="stat-box-val yellow" id="s2">8</span>
+        <div class="stat-box-label">В РАБОТЕ</div>
+      </div>
+      <div class="stat-box">
+        <span class="stat-box-val" id="s3">94%</span>
+        <div class="stat-box-label">ТОЧНОСТЬ</div>
+      </div>
+      <div class="stat-box">
+        <span class="stat-box-val red" id="s4">2</span>
+        <div class="stat-box-label">АЛЕРТОВ</div>
+      </div>
+    </div>
+
+    <div class="log-wrap">
+      <div style="font-size:6px;color:var(--gold);margin-bottom:8px;">▶ ACTIVITY LOG</div>
+      <div id="logContainer"></div>
+    </div>
+
+    <div class="task-area">
+      <div class="task-label">▶ ЗАДАЧА АЛЕКСУ:</div>
+      <div class="task-input-row">
+        <input class="task-input" id="taskInput" placeholder="введите задачу..." />
+        <button class="task-btn" onclick="sendTask()">ПУСК</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Floating notif -->
+<div class="notif" id="notif"></div>
+
+<!-- Selected agent overlay -->
+<div class="agent-selected-overlay" id="agentOverlay">
+  <span class="overlay-close" onclick="closeOverlay()">✕</span>
+  <div class="overlay-title" id="ov-name">АЛЕКС</div>
+  <div class="overlay-row">Роль: <span id="ov-role">—</span></div>
+  <div class="overlay-row">Статус: <span id="ov-status">—</span></div>
+  <div class="overlay-row">Задач: <span id="ov-tasks">—</span></div>
+  <div class="overlay-row">Точность: <span id="ov-acc">—</span></div>
+</div>
+
+<script>
+const AGENTS = [
+  {
+    id: 'alex', name: 'АЛЕКС', role: 'Менеджер', status: 'active',
+    statusText: 'Координирует команду',
+    color: 'gold', headColor: '#e8c84a', bodyColor: '#a07828',
+    tasks: 34, accuracy: '—',
+    screen: ['green','green','yellow'],
+    bubble: '🧠 Координирует'
+  },
+  {
+    id: 'mark', name: 'МАРК', role: 'Аналитик', status: 'busy',
+    statusText: 'Анализ BTC/USDT',
+    color: 'green', headColor: '#4a8ae8', bodyColor: '#285a9e',
+    tasks: 18, accuracy: '91%',
+    screen: ['green','green','green'],
+    bubble: '📊 Анализ BTC'
+  },
+  {
+    id: 'sophia', name: 'SOPHIA', role: 'Исследователь', status: 'busy',
+    statusText: 'Мониторинг новостей',
+    color: 'yellow', headColor: '#e84a8a', bodyColor: '#9e2858',
+    tasks: 22, accuracy: '88%',
+    screen: ['yellow','green','yellow'],
+    bubble: '🔍 Новости рынка'
+  },
+  {
+    id: 'igor', name: 'ИГОРЬ', role: 'Стратег', status: 'active',
+    statusText: 'Готов к работе',
+    color: 'green', headColor: '#4ae8b0', bodyColor: '#28a070',
+    tasks: 15, accuracy: '96%',
+    screen: ['green','dim','green'],
+    bubble: '📋 Готов'
+  },
+  {
+    id: 'risk', name: 'РИСК', role: 'Риск-менеджер', status: 'active',
+    statusText: 'Мониторинг портфеля',
+    color: 'green', headColor: '#e87a4a', bodyColor: '#9e4a28',
+    tasks: 9, accuracy: '99%',
+    screen: ['red','green','green'],
+    bubble: '⚠️ Мониторинг'
+  },
+  { id: 'empty1', name: 'ВАКАНСИЯ', role: 'Нет агента', status: 'empty', tasks: 0, accuracy: '—', screen: ['dim','dim','dim'], bubble: '' },
+  { id: 'empty2', name: 'ВАКАНСИЯ', role: 'Нет агента', status: 'empty', tasks: 0, accuracy: '—', screen: ['dim','dim','dim'], bubble: '' },
+  { id: 'empty3', name: 'ВАКАНСИЯ', role: 'Нет агента', status: 'empty', tasks: 0, accuracy: '—', screen: ['dim','dim','dim'], bubble: '' },
+  { id: 'empty4', name: 'ВАКАНСИЯ', role: 'Нет агента', status: 'empty', tasks: 0, accuracy: '—', screen: ['dim','dim','dim'], bubble: '' },
+  { id: 'empty5', name: 'ВАКАНСИЯ', role: 'Нет агента', status: 'empty', tasks: 0, accuracy: '—', screen: ['dim','dim','dim'], bubble: '' },
+];
+
+function buildOffice() {
+  const floor = document.getElementById('officeFloor');
+  floor.innerHTML = '';
+  AGENTS.forEach((a, i) => {
+    const isEmpty = a.status === 'empty';
+    const screenClass = a.status === 'active' ? 'active' : a.status === 'busy' ? 'busy' : 'idle';
+    const tagClass = a.color === 'gold' ? 'boss' : a.status === 'busy' ? 'busy' : a.status === 'empty' ? 'idle' : '';
+
+    const cell = document.createElement('div');
+    cell.className = 'desk-cell' + (isEmpty ? ' empty' : '');
+    cell.innerHTML = `
+      ${a.bubble ? `<div class="status-bubble ${a.color === 'yellow' ? 'yellow' : ''}">${a.bubble}</div>` : ''}
+      ${!isEmpty ? `
+      <div class="agent-char">
+        <div class="pixel-person">
+          <div class="p-head" style="background:${a.headColor};border:2px solid rgba(0,0,0,0.4)"></div>
+          <div class="p-body" style="background:${a.bodyColor};border:2px solid rgba(0,0,0,0.3)"></div>
+          <div class="p-legs">
+            <div class="p-leg" style="background:${a.bodyColor}"></div>
+            <div class="p-leg" style="background:${a.bodyColor}"></div>
+          </div>
+        </div>
+        <div class="agent-name-tag ${tagClass}">${a.name}</div>
+      </div>` : ''}
+      <div class="pixel-desk">
+        <div class="monitor">
+          <div class="monitor-screen ${screenClass}">
+            <div class="screen-content">
+              ${a.screen.map(s => `<div class="screen-line ${s}" style="animation-delay:${Math.random()*1.5}s"></div>`).join('')}
+            </div>
+          </div>
+          <div class="monitor-stand"></div>
+          <div class="monitor-base"></div>
+        </div>
+        <div class="desk-surface"></div>
+        <div class="desk-legs">
+          <div class="desk-leg"></div>
+          <div class="desk-leg"></div>
+        </div>
+      </div>
+      ${isEmpty ? `<button class="hire-btn" onclick="hireAgent(${i})">+ НАНЯТЬ</button>` : ''}
+    `;
+    if (!isEmpty) {
+      cell.onclick = () => selectAgent(a);
+    }
+    floor.appendChild(cell);
+  });
+}
+
+function buildAgentList() {
+  const container = document.getElementById('agentList');
+  container.innerHTML = '';
+  AGENTS.filter(a => a.status !== 'empty').forEach(a => {
+    const dotClass = a.status === 'active' || a.status === 'busy' ? (a.status === 'busy' ? 'yellow' : 'green') : 'gray';
+    const item = document.createElement('div');
+    item.className = 'agent-list-item';
+    item.innerHTML = `
+      <div class="agent-dot ${dotClass}"></div>
+      <div class="agent-info">
+        <div class="agent-info-name">${a.name}</div>
+        <div class="agent-info-role">${a.role}</div>
+        <div class="agent-info-status ${dotClass}">${a.statusText}</div>
+      </div>
+    `;
+    item.onclick = () => selectAgent(a);
+    container.appendChild(item);
+  });
+}
+
+function selectAgent(a) {
+  document.getElementById('ov-name').textContent = a.name;
+  document.getElementById('ov-role').textContent = a.role;
+  document.getElementById('ov-status').textContent = a.statusText;
+  document.getElementById('ov-tasks').textContent = a.tasks;
+  document.getElementById('ov-acc').textContent = a.accuracy;
+  document.getElementById('agentOverlay').classList.add('show');
+}
+
+function closeOverlay() {
+  document.getElementById('agentOverlay').classList.remove('show');
+}
+
+function hireAgent(i) {
+  showNotif('🚧 Функция найма агентов\nбудет доступна\nв следующей версии!');
+}
+
+// LOG
+const LOG_MESSAGES = [
+  { agent: 'АЛЕКС', color: 'gold', msg: 'Получил задачу: анализ рынка' },
+  { agent: 'АЛЕКС', color: 'gold', msg: 'Делегировал МАРКУ: BTC/USDT' },
+  { agent: 'МАРК', color: 'green', msg: 'Начал технический анализ' },
+  { agent: 'SOPHIA', color: 'yellow', msg: 'Обнаружено: новости по ФРС' },
+  { agent: 'МАРК', color: 'green', msg: 'RSI: 67, MACD бычий' },
+  { agent: 'ИГОРЬ', color: 'purple', msg: 'Стратегия обновлена' },
+  { agent: 'РИСК', color: 'green', msg: 'Просадка в норме: -1.2%' },
+  { agent: 'АЛЕКС', color: 'gold', msg: 'Сводный отчёт готов' },
+  { agent: 'SOPHIA', color: 'yellow', msg: 'ETH-новости: позитив' },
+  { agent: 'МАРК', color: 'green', msg: 'Сигнал: лонг BTC @ 68400' },
+];
+
+let logIndex = 0;
+function addLogEntry() {
+  const container = document.getElementById('logContainer');
+  const msg = LOG_MESSAGES[logIndex % LOG_MESSAGES.length];
+  logIndex++;
+  const now = new Date();
+  const time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `
+    <span class="log-time">${time}</span>
+    <span class="log-agent ${msg.color}">${msg.agent}</span>
+    <span class="log-msg">${msg.msg}</span>
+  `;
+  container.insertBefore(entry, container.firstChild);
+  if (container.children.length > 20) container.removeChild(container.lastChild);
+}
+
+// TICKER
+const TICKERS = [
+  { sym: 'BTC/USDT', val: '68,420', dir: 'up', chg: '+2.3%' },
+  { sym: 'ETH/USDT', val: '3,847', dir: 'up', chg: '+1.1%' },
+  { sym: 'SOL/USDT', val: '182.4', dir: 'down', chg: '-0.8%' },
+  { sym: 'BNB/USDT', val: '594.2', dir: 'up', chg: '+0.4%' },
+  { sym: 'XRP/USDT', val: '0.624', dir: 'down', chg: '-1.2%' },
+  { sym: 'GOLD', val: '2,389', dir: 'up', chg: '+0.2%' },
+  { sym: 'DXY', val: '104.2', dir: 'down', chg: '-0.1%' },
+  { sym: 'SP500', val: '5,248', dir: 'up', chg: '+0.6%' },
+];
+
+function buildTicker() {
+  const inner = document.getElementById('tickerInner');
+  const html = TICKERS.map(t => {
+    const cls = t.dir === 'up' ? 'tick-up' : 'tick-down';
+    const arrow = t.dir === 'up' ? '▲' : '▼';
+    return `<span class="${cls}">${t.sym} ${t.val} ${arrow}${t.chg}</span><span class="tick-sep"> │ </span>`;
+  }).join('');
+  inner.innerHTML = html + html;
+}
+
+// NOTIFY
+function showNotif(msg) {
+  const n = document.getElementById('notif');
+  n.textContent = msg;
+  n.classList.add('show');
+  setTimeout(() => n.classList.remove('show'), 3000);
+}
+
+// SEND TASK
+const TASK_RESPONSES = [
+  (t) => `📋 Понял задачу: "${t}"\nДелегирую МАРКУ для анализа...`,
+  (t) => `🧠 Разбиваю "${t}" на подзадачи.\nSOPHIA исследует, ИГОРЬ планирует.`,
+  (t) => `⚡ Принято! РИСК проверит риски,\nМАРК подготовит данные.`,
+];
+let taskResp = 0;
+
+function sendTask() {
+  const input = document.getElementById('taskInput');
+  const val = input.value.trim();
+  if (!val) return;
+
+  const resp = TASK_RESPONSES[taskResp % TASK_RESPONSES.length](val);
+  taskResp++;
+  showNotif('АЛЕКС:\n' + resp);
+
+  addLogEntry();
+  addLogEntry();
+
+  input.value = '';
+  updateStats();
+}
+
+document.getElementById('taskInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendTask();
+});
+
+// LIVE STATS UPDATE
+function updateStats() {
+  const tasksEl = document.getElementById('tasksToday');
+  tasksEl.textContent = parseInt(tasksEl.textContent) + 1;
+  const s2 = document.getElementById('s2');
+  const cur = parseInt(s2.textContent);
+  s2.textContent = Math.min(cur + 1, 15);
+}
+
+// RANDOM TICKER PRICE FLUCTUATION
+function fluctuateTicker() {
+  TICKERS.forEach(t => {
+    const base = parseFloat(t.val.replace(',',''));
+    const delta = (Math.random() - 0.48) * base * 0.002;
+    const newVal = base + delta;
+    t.dir = delta >= 0 ? 'up' : 'down';
+    if (base > 1000) {
+      t.val = newVal.toLocaleString('en-US', {maximumFractionDigits: 0});
+    } else {
+      t.val = newVal.toFixed(2);
+    }
+    const pct = (delta / base * 100);
+    t.chg = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%';
+  });
+  buildTicker();
+}
+
+// INIT
+buildOffice();
+buildAgentList();
+buildTicker();
+setInterval(addLogEntry, 3500);
+setInterval(fluctuateTicker, 4000);
+setInterval(updateStats, 15000);
+</script>
+</body>
+</html>
